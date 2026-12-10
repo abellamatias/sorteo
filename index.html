@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amigo Invisible — Sorteo Secreto</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">&#127873;</span>
+        <span class="brand-name">Amigo Invisible</span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-sound-toggle" type="button" class="icon-btn" aria-label="Silenciar sonidos" title="Sonido">
+          <span id="sound-icon" aria-hidden="true">&#128266;</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <!-- SETUP VIEW -->
+      <section id="view-setup" class="view-panel card-panel" aria-labelledby="setup-heading">
+        <div class="panel-header">
+          <span class="pill-tag">Nueva partida</span>
+          <h1 id="setup-heading">Prepara el sorteo</h1>
+          <p class="subtitle">Agrega a los participantes, define una clave de sesion y genera un enlace secreto para compartir.</p>
+        </div>
+
+        <form id="setup-form" novalidate>
+          <div class="field-group">
+            <label for="input-title">Nombre del sorteo <span class="optional-tag">(opcional)</span></label>
+            <input
+              id="input-title"
+              type="text"
+              maxlength="60"
+              placeholder="Ej. Amigo Invisible 2026"
+              autocomplete="off"
+            >
+          </div>
+
+          <div class="field-group">
+            <label for="input-participant">Participantes <span id="participant-count" class="count-badge">0</span></label>
+            <div class="participant-input-row">
+              <input
+                id="input-participant"
+                type="text"
+                placeholder="Escribe un nombre o pega una lista..."
+                autocomplete="off"
+              >
+              <button id="btn-add-participant" type="button" class="btn btn-secondary">Agregar</button>
+            </div>
+            <p class="field-hint">Presiona Enter para agregar. Puedes pegar varios nombres separados por coma o salto de linea.</p>
+            <ul id="participant-list" class="participant-chips" aria-live="polite"></ul>
+          </div>
+
+          <div class="field-group">
+            <label for="input-setup-password">Contrasena de la sesion</label>
+            <div class="password-input-row">
+              <input
+                id="input-setup-password"
+                type="password"
+                minlength="4"
+                placeholder="Minimo 4 caracteres"
+                autocomplete="new-password"
+                required
+              >
+              <button
+                id="btn-toggle-setup-pw"
+                type="button"
+                class="icon-btn password-toggle"
+                aria-label="Mostrar contrasena"
+              >
+                &#128065;
+              </button>
+            </div>
+            <p class="field-hint">Comparte esta clave con el grupo para que cada persona pueda abrir su tarjeta.</p>
+          </div>
+
+          <p id="setup-error" class="form-error" role="alert" hidden></p>
+
+          <button id="btn-generate-draw" type="submit" class="btn btn-primary btn-lg btn-block">
+            Sortear y crear enlace
+          </button>
+        </form>
+      </section>
+
+      <!-- SHARE VIEW -->
+      <section id="view-share" class="view-panel card-panel" aria-labelledby="share-heading" hidden>
+        <div class="panel-header">
+          <span class="pill-tag pill-success">Sorteo listo</span>
+          <h1 id="share-heading">Enlace secreto generado</h1>
+          <p id="share-summary" class="subtitle"></p>
+        </div>
+
+        <div class="share-box">
+          <label for="share-url-output">Enlace de la sesion</label>
+          <div class="share-url-row">
+            <input id="share-url-output" type="text" readonly aria-label="Enlace del sorteo">
+            <button id="btn-copy-link" type="button" class="btn btn-secondary">Copiar</button>
+          </div>
+        </div>
+
+        <div class="share-actions">
+          <button id="btn-copy-message" type="button" class="btn btn-primary btn-lg btn-block">
+            Copiar mensaje para compartir
+          </button>
+          <button id="btn-open-session" type="button" class="btn btn-accent btn-block">
+            Abrir sesion ahora
+          </button>
+          <button id="btn-new-draw-from-share" type="button" class="btn btn-ghost btn-block">
+            Crear nuevo sorteo
+          </button>
+        </div>
+      </section>
+
+      <!-- LOCK / PASSWORD GATE VIEW -->
+      <section id="view-lock" class="view-panel card-panel" aria-labelledby="lock-heading" hidden>
+        <div class="panel-header centered">
+          <div class="lock-emblem" aria-hidden="true">&#128274;</div>
+          <span class="pill-tag">Sesion protegida</span>
+          <h1 id="lock-heading">Ingresa la contrasena</h1>
+          <p class="subtitle">Introduce la clave de la sesion para entrar al tablero y descubrir tu amigo invisible.</p>
+        </div>
+
+        <form id="unlock-form" novalidate>
+          <div class="field-group">
+            <label for="input-unlock-password" class="sr-only">Contrasena de la sesion</label>
+            <div id="unlock-row" class="password-input-row">
+              <input
+                id="input-unlock-password"
+                type="password"
+                placeholder="Contrasena del sorteo"
+                autocomplete="current-password"
+                required
+              >
+              <button
+                id="btn-toggle-unlock-pw"
+                type="button"
+                class="icon-btn password-toggle"
+                aria-label="Mostrar contrasena"
+              >
+                &#128065;
+              </button>
+            </div>
+          </div>
+
+          <p id="unlock-error" class="form-error centered" role="alert" hidden></p>
+
+          <button id="btn-unlock" type="submit" class="btn btn-primary btn-lg btn-block">
+            Entrar al sorteo
+          </button>
+        </form>
+
+        <div class="panel-footer">
+          <button id="btn-new-draw-from-lock" type="button" class="btn btn-ghost btn-sm">
+            Crear un sorteo nuevo
+          </button>
+        </div>
+      </section>
+
+      <!-- GAME BOARD VIEW -->
+      <section id="view-game" class="view-panel" aria-labelledby="game-heading" hidden>
+        <div class="game-header card-panel">
+          <div class="game-title-block">
+            <span class="pill-tag">Tablero secreto</span>
+            <h1 id="game-heading">Amigo Invisible</h1>
+            <p class="subtitle">Toca tu nombre para descubrir a quien debes regalarle. No mires el de los demas.</p>
+          </div>
+          <div class="game-controls">
+            <button id="btn-lock-session" type="button" class="btn btn-secondary btn-sm">
+              Bloquear sesion
+            </button>
+            <button id="btn-new-draw-from-game" type="button" class="btn btn-ghost btn-sm">
+              Nuevo sorteo
+            </button>
+          </div>
+        </div>
+
+        <div id="player-grid" class="player-grid" role="list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- REVEAL MODAL OVERLAY -->
+  <div id="reveal-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="overlay-title" hidden>
+    <div class="overlay-backdrop"></div>
+    <div class="overlay-dialog">
+      <!-- Step 1: Identity Confirmation -->
+      <div id="stage-confirm" class="card-panel modal-card">
+        <div class="modal-avatar" id="confirm-avatar" aria-hidden="true"></div>
+        <span id="confirm-badge" class="pill-tag">Confirmacion</span>
+        <h2 id="overlay-title">¿Eres <span id="confirm-name"></span>?</h2>
+        <p id="confirm-subtitle" class="subtitle">
+          Asegurate de que nadie mas este mirando tu pantalla antes de revelar tu amigo invisible.
+        </p>
+        <div class="modal-actions">
+          <button id="btn-confirm-reveal" type="button" class="btn btn-primary btn-lg btn-block">
+            Si, revelar mi resultado
+          </button>
+          <button id="btn-cancel-reveal" type="button" class="btn btn-ghost btn-block">
+            Volver
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Suspense & 3D Flip Card -->
+      <div id="stage-card" class="flip-scene" hidden>
+        <div id="flip-card" class="flip-card">
+          <!-- Front Face (Suspense Roulette) -->
+          <div class="flip-face flip-front card-panel">
+            <span class="pill-tag">Mezclando...</span>
+            <p class="roulette-prompt">Tu amigo invisible es</p>
+            <div id="roulette-name" class="roulette-name">...</div>
+            <div class="pulse-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <!-- Back Face (Final Reveal) -->
+          <div class="flip-face flip-back card-panel">
+            <span class="pill-tag pill-success">Resultado secreto</span>
+            <p class="reveal-giver">Para <strong id="reveal-giver-name"></strong></p>
+            <p class="reveal-label">Te toca regalarle a:</p>
+            <div class="reveal-target-box">
+              <div id="reveal-target-avatar" class="modal-avatar" aria-hidden="true"></div>
+              <div id="reveal-target-name" class="reveal-target-name"></div>
+            </div>
+            <p class="reveal-reminder">Memoriza este nombre y oculta la tarjeta.</p>
+            <button id="btn-close-reveal" type="button" class="btn btn-primary btn-lg btn-block">
+              Ya lo vi, cerrar y ocultar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/crypto.js" defer></script>
+  <script src="js/draw.js" defer></script>
+  <script src="js/fx.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
